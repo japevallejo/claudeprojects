@@ -1036,9 +1036,37 @@ function App() {
             </button>
           ))}
         </nav>
-        <div style={{padding:'12px 14px',borderTop:'1px solid var(--border)',fontSize:11,color:'var(--muted)'}}>
-          <div>{assignments.length} assignments</div>
-          <div style={{marginTop:2}}>{courses.length} courses</div>
+        <div style={{padding:'12px 14px',borderTop:'1px solid var(--border)'}}>
+          <div style={{fontSize:11,color:'var(--muted)'}}>{assignments.length} assignments</div>
+          <div style={{fontSize:11,color:'var(--muted)',marginTop:2,marginBottom:10}}>{courses.length} courses</div>
+          <button className="btn btn-ghost btn-sm" style={{width:'100%',marginBottom:6,fontSize:11}} onClick={() => {
+            const data = {
+              mba_courses: JSON.parse(localStorage.getItem('mba_courses')||'[]'),
+              mba_assignments: JSON.parse(localStorage.getItem('mba_assignments')||'[]'),
+            };
+            const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'mba-tracker-backup.json';
+            a.click();
+          }}>⬇ Export Data</button>
+          <label className="btn btn-ghost btn-sm" style={{width:'100%',fontSize:11,cursor:'pointer',textAlign:'center',display:'block'}}>
+            ⬆ Import Data
+            <input type="file" accept=".json" style={{display:'none'}} onChange={e => {
+              const file = e.target.files[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = ev => {
+                try {
+                  const data = JSON.parse(ev.target.result);
+                  if (data.mba_courses) localStorage.setItem('mba_courses', JSON.stringify(data.mba_courses));
+                  if (data.mba_assignments) localStorage.setItem('mba_assignments', JSON.stringify(data.mba_assignments));
+                  window.location.reload();
+                } catch { alert('Invalid file.'); }
+              };
+              reader.readAsText(file);
+            }} />
+          </label>
         </div>
       </aside>
 
