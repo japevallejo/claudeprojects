@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MBA Assignment Tracker</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --accent: #6c8eff;
+      --accent2: #a78bfa;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --orange: #fb923c;
+      --text: #e2e8f0;
+      --muted: #8892b0;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    /* Layout */
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 10;
+    }
+    .main { margin-left: 220px; padding: 28px; flex: 1; max-width: calc(100vw - 220px); }
+
+    /* Sidebar */
+    .sidebar-logo {
+      padding: 20px 18px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo h1 { font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; }
+    .sidebar-logo p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sidebar-nav { padding: 12px 10px; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 7px;
+      cursor: pointer; color: var(--muted);
+      transition: all 0.15s; font-size: 13px;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--accent)18; color: var(--accent); font-weight: 600; }
+    .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+    .sidebar-section { padding: 6px 10px 4px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 8px; }
+
+    /* Cards & surfaces */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card-sm { padding: 14px; }
+
+    /* Grid */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* Stat cards */
+    .stat-card { display: flex; flex-direction: column; gap: 6px; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat-value { font-size: 28px; font-weight: 700; }
+    .stat-sub { font-size: 11px; color: var(--muted); }
+
+    /* Page header */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .page-title { font-size: 20px; font-weight: 700; }
+    .page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 7px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: none; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #5a7bef; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red)44; }
+    .btn-danger:hover { background: var(--red)18; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-icon { padding: 6px 8px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-green { background: var(--green)22; color: var(--green); }
+    .badge-yellow { background: var(--yellow)22; color: var(--yellow); }
+    .badge-red { background: var(--red)22; color: var(--red); }
+    .badge-orange { background: var(--orange)22; color: var(--orange); }
+    .badge-blue { background: var(--accent)22; color: var(--accent); }
+    .badge-purple { background: var(--accent2)22; color: var(--accent2); }
+    .badge-gray { background: var(--border); color: var(--muted); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 10px 12px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border)66; font-size: 13px; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-full { grid-column: 1 / -1; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .form-input, .form-select, .form-textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 11px;
+      color: var(--text);
+      font-size: 13px;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .form-select { appearance: none; cursor: pointer; }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: #00000088;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; backdrop-filter: blur(3px);
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      width: 560px;
+      max-width: calc(100vw - 40px);
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; padding: 2px 6px; border-radius: 5px; }
+    .modal-close:hover { background: var(--surface2); color: var(--text); }
+
+    /* Progress bar */
+    .progress-bar { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+
+    /* Tags list */
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+    .empty-icon { font-size: 36px; margin-bottom: 12px; }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .empty p { font-size: 13px; }
+
+    /* Deadline list */
+    .deadline-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border)44;
+    }
+    .deadline-item:last-child { border-bottom: none; }
+    .deadline-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .deadline-info { flex: 1; min-width: 0; }
+    .deadline-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .deadline-course { font-size: 11px; color: var(--muted); }
+    .deadline-date { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* Workload bars */
+    .workload-day { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .workload-label { font-size: 12px; color: var(--muted); width: 30px; }
+    .workload-bar { flex: 1; height: 22px; background: var(--surface2); border-radius: 5px; overflow: hidden; position: relative; }
+    .workload-fill { height: 100%; border-radius: 5px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 600; color: #fff; transition: width 0.3s; }
+    .workload-count { font-size: 11px; color: var(--muted); width: 20px; text-align: right; }
+
+    /* Course color dot */
+    .course-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    /* Search & filter bar */
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 18px; align-items: center; flex-wrap: wrap; }
+    .search-input { flex: 1; min-width: 200px; }
+
+    /* Notification */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 18px;
+      font-size: 13px; z-index: 200;
+      animation: slideIn 0.2s ease;
+      box-shadow: 0 8px 24px #00000066;
+    }
+    @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mt-6 { margin-top: 24px; }
+    .gap-3 { gap: 12px; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+
+    /* Course colors */
+    .c0 { color: #6c8eff; } .c0bg { background: #6c8eff; }
+    .c1 { color: #34d399; } .c1bg { background: #34d399; }
+    .c2 { color: #f87171; } .c2bg { background: #f87171; }
+    .c3 { color: #fbbf24; } .c3bg { background: #fbbf24; }
+    .c4 { color: #a78bfa; } .c4bg { background: #a78bfa; }
+    .c5 { color: #fb923c; } .c5bg { background: #fb923c; }
+    .c6 { color: #38bdf8; } .c6bg { background: #38bdf8; }
+    .c7 { color: #f472b6; } .c7bg { background: #f472b6; }
+
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .sidebar { width: 60px; }
+      .sidebar .nav-item span:last-child, .sidebar-logo p, .sidebar-logo h1, .sidebar-section { display: none; }
+      .main { margin-left: 60px; padding: 16px; max-width: calc(100vw - 60px); }
+      .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+
+const COLORS = ['c0','c1','c2','c3','c4','c5','c6','c7'];
+const COLOR_HEX = {
+  c0:'#6c8eff',c1:'#34d399',c2:'#f87171',c3:'#fbbf24',
+  c4:'#a78bfa',c5:'#fb923c',c6:'#38bdf8',c7:'#f472b6'
+};
+
+const uid = () => Math.random().toString(36).slice(2,10);
+const today = () => new Date().toISOString().slice(0,10);
+const dayName = d => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d];
+
+function daysUntil(dateStr) {
+  const due = new Date(dateStr + 'T23:59:59');
+  return Math.ceil((due - new Date()) / 86400000);
+}
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+function urgencyBadge(dateStr, status) {
+  if (status === 'Done') return <span className="badge badge-green">Done</span>;
+  if (!dateStr) return null;
+  const d = daysUntil(dateStr);
+  if (d < 0) return <span className="badge badge-red">Overdue {Math.abs(d)}d</span>;
+  if (d === 0) return <span className="badge badge-orange">Due Today</span>;
+  if (d <= 3) return <span className="badge badge-yellow">Due in {d}d</span>;
+  return <span className="badge badge-gray">In {d}d</span>;
+}
+
+function priorityBadge(p) {
+  const map = { High:'badge-red', Medium:'badge-yellow', Low:'badge-green' };
+  return <span className={`badge ${map[p]||'badge-gray'}`}>{p}</span>;
+}
+
+function statusBadge(s) {
+  const map = {
+    'Not Started':'badge-gray', 'In Progress':'badge-blue',
+    'Done':'badge-green', 'Submitted':'badge-purple',
+  };
+  return <span className={`badge ${map[s]||'badge-gray'}`}>{s}</span>;
+}
+
+function useLocalStorage(key, init) {
+  const [val, setVal] = useState(() => {
+    try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init; }
+    catch { return init; }
+  });
+  useEffect(() => { localStorage.setItem(key, JSON.stringify(val)); }, [key, val]);
+  return [val, setVal];
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+
+function Toast({ msg, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 2200); return () => clearTimeout(t); }, []);
+  return <div className="toast">✓ {msg}</div>;
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+
+function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const esc = e => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <span className="modal-title">{title}</span>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Course Form ────────────────────────────────────────────────────────────
+
+function CourseForm({ initial, onSave, onClose }) {
+  const [form, setForm] = useState(initial || { name:'', code:'', professor:'', credits:'', color:'c0', notes:'' });
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+  const save = () => { if (!form.name.trim()) return; onSave({ ...form, id: form.id || uid() }); };
+  return (
+    <>
+      <div className="form-grid">
+        <div className="form-group">
+          <label className="form-label">Course Name *</label>
+          <input className="form-input" value={form.name} onChange={set('name')} placeholder="Corporate Finance" />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Course Code</label>
+          <input className="form-input" value={form.code} onChange={set('code')} placeholder="FIN 501" />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Professor</label>
+          <input className="form-input" value={form.professor} onChange={set('professor')} placeholder="Dr. Smith" />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Credits</label>
+          <input className="form-input" type="number" value={form.credits} onChange={set('credits')} placeholder="3" />
+        </div>
+        <div className="form-group form-full">
+          <label className="form-label">Color</label>
+          <div className="flex" style={{gap:8,flexWrap:'wrap',marginTop:4}}>
+            {COLORS.map(c => (
+              <div key={c}
+                onClick={() => setForm(f => ({...f,color:c}))}
+                style={{
+                  width:28,height:28,borderRadius:'50%',background:COLOR_HEX[c],
+                  cursor:'pointer',border: form.color===c ? '3px solid #fff' : '3px solid transparent',
+                  transition:'border-color 0.1s'
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="form-group form-full">
+          <label className="form-label">Notes</label>
+          <textarea className="form-textarea" value={form.notes} onChange={set('notes')} placeholder="Any notes about this course..." />
+        </div>
+      </div>
+      <div className="form-actions">
+        <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" onClick={save}>Save Course</button>
+      </div>
+    </>
+  );
+}
+
+// ── Assignment Form ────────────────────────────────────────────────────────
+
+function AssignmentForm({ initial, courses, onSave, onClose }) {
+  const blank = { title:'', courseId:'', type:'Assignment', dueDate:'', status:'Not Started',
+                  priority:'Medium', weight:'', notes:'', groupMembers:'', submissionLink:'' };
+  const [form, setForm] = useState(initial || blank);
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+  const save = () => { if (!form.title.trim()) return; onSave({ ...form, id: form.id || uid() }); };
+
+  return (
+    <>
+      <div className="form-grid">
+        <div className="form-group form-full">
+          <label className="form-label">Assignment Title *</label>
+          <input className="form-input" value={form.title} onChange={set('title')} placeholder="Case Study: Amazon Strategy" />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Course</label>
+          <select className="form-select" value={form.courseId} onChange={set('courseId')}>
+            <option value="">— Select Course —</option>
+            {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Type</label>
+          <select className="form-select" value={form.type} onChange={set('type')}>
+            {['Assignment','Case Study','Group Project','Exam','Quiz','Presentation','Paper','Discussion','Other'].map(t =>
+              <option key={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Due Date</label>
+          <input className="form-input" type="date" value={form.dueDate} onChange={set('dueDate')} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Status</label>
+          <select className="form-select" value={form.status} onChange={set('status')}>
+            {['Not Started','In Progress','Done','Submitted'].map(s => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Priority</label>
+          <select className="form-select" value={form.priority} onChange={set('priority')}>
+            {['High','Medium','Low'].map(p => <option key={p}>{p}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Grade Weight (%)</label>
+          <input className="form-input" type="number" value={form.weight} onChange={set('weight')} placeholder="20" />
+        </div>
+        <div className="form-group form-full">
+          <label className="form-label">Group Members</label>
+          <input className="form-input" value={form.groupMembers} onChange={set('groupMembers')} placeholder="Alice, Bob, Charlie (comma separated)" />
+        </div>
+        <div className="form-group form-full">
+          <label className="form-label">Submission Link</label>
+          <input className="form-input" value={form.submissionLink} onChange={set('submissionLink')} placeholder="Canvas, Google Drive, etc." />
+        </div>
+        <div className="form-group form-full">
+          <label className="form-label">Notes</label>
+          <textarea className="form-textarea" value={form.notes} onChange={set('notes')} placeholder="Requirements, rubric details, resources..." />
+        </div>
+      </div>
+      <div className="form-actions">
+        <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" onClick={save}>Save Assignment</button>
+      </div>
+    </>
+  );
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+
+function Dashboard({ assignments, courses }) {
+  const now = new Date();
+  const todayStr = today();
+
+  const active = assignments.filter(a => a.status !== 'Done' && a.status !== 'Submitted');
+  const overdue = active.filter(a => a.dueDate && daysUntil(a.dueDate) < 0);
+  const dueToday = active.filter(a => a.dueDate === todayStr);
+  const upcoming = active.filter(a => a.dueDate && daysUntil(a.dueDate) >= 0 && daysUntil(a.dueDate) <= 7);
+  const done = assignments.filter(a => a.status === 'Done' || a.status === 'Submitted');
+
+  const completionPct = assignments.length
+    ? Math.round((done.length / assignments.length) * 100) : 0;
+
+  // Next 7 days workload
+  const weekDays = Array.from({length:7}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    return d.toISOString().slice(0,10);
+  });
+  const workload = weekDays.map(day => ({
+    label: day === todayStr ? 'Today' : dayName(new Date(day+'T12:00').getDay()),
+    count: active.filter(a => a.dueDate === day).length,
+    day
+  }));
+  const maxCount = Math.max(1, ...workload.map(w => w.count));
+
+  // Upcoming sorted
+  const upcomingSorted = [...active]
+    .filter(a => a.dueDate)
+    .sort((a,b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 8);
+
+  const courseMap = Object.fromEntries(courses.map(c => [c.id, c]));
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Dashboard</div>
+          <div className="page-sub">{new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+        </div>
+      </div>
+
+      {/* Stat row */}
+      <div className="grid-4" style={{marginBottom:20}}>
+        {[
+          {label:'Total Assignments', value:assignments.length, color:'var(--accent)', sub:`${courses.length} courses`},
+          {label:'Overdue', value:overdue.length, color:'var(--red)', sub:overdue.length ? 'Needs attention!' : 'You\'re on track'},
+          {label:'Due This Week', value:upcoming.length, color:'var(--yellow)', sub:`${dueToday.length} due today`},
+          {label:'Completed', value:done.length, color:'var(--green)', sub:`${completionPct}% completion rate`},
+        ].map(s => (
+          <div className="card stat-card" key={s.label}>
+            <div className="stat-label">{s.label}</div>
+            <div className="stat-value" style={{color:s.color}}>{s.value}</div>
+            <div className="stat-sub">{s.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid-2" style={{marginBottom:20}}>
+        {/* Upcoming deadlines */}
+        <div className="card">
+          <div className="section-title">Upcoming Deadlines</div>
+          {upcomingSorted.length === 0
+            ? <div className="empty" style={{padding:'24px 0'}}><div>🎉</div><div style={{marginTop:8,color:'var(--muted)'}}>No upcoming deadlines</div></div>
+            : upcomingSorted.map(a => {
+                const c = courseMap[a.courseId];
+                const d = daysUntil(a.dueDate);
+                const dotColor = d < 0 ? 'var(--red)' : d === 0 ? 'var(--orange)' : d <= 3 ? 'var(--yellow)' : 'var(--green)';
+                return (
+                  <div className="deadline-item" key={a.id}>
+                    <div className="deadline-dot" style={{background:dotColor}} />
+                    <div className="deadline-info">
+                      <div className="deadline-name">{a.title}</div>
+                      <div className="deadline-course">
+                        {c && <span className={`course-dot ${c.color}bg`} style={{marginRight:5,width:7,height:7,display:'inline-block',borderRadius:'50%'}} />}
+                        {c ? c.name : 'No course'} · {a.type}
+                      </div>
+                    </div>
+                    <div className="deadline-date">{fmtDate(a.dueDate)}</div>
+                  </div>
+                );
+              })
+          }
+        </div>
+
+        {/* Weekly workload */}
+        <div className="card">
+          <div className="section-title">7-Day Workload</div>
+          {workload.map((w,i) => (
+            <div className="workload-day" key={w.day}>
+              <div className="workload-label" style={{fontWeight: i===0?700:'normal',color:i===0?'var(--text)':'var(--muted)'}}>{w.label}</div>
+              <div className="workload-bar">
+                <div
+                  className="workload-fill"
+                  style={{
+                    width: `${(w.count/maxCount)*100}%`,
+                    background: w.count === 0 ? 'transparent' :
+                      i===0 ? 'var(--accent)' :
+                      w.count >= 3 ? 'var(--red)' :
+                      w.count >= 2 ? 'var(--orange)' : 'var(--green)',
+                    minWidth: w.count ? 30 : 0
+                  }}
+                >{w.count > 0 ? w.count : ''}</div>
+              </div>
+              <div className="workload-count">{w.count}</div>
+            </div>
+          ))}
+          {overdue.length > 0 && (
+            <div style={{marginTop:14,padding:'10px 12px',background:'var(--red)11',border:'1px solid var(--red)33',borderRadius:7}}>
+              <span style={{color:'var(--red)',fontSize:12,fontWeight:600}}>⚠ {overdue.length} overdue item{overdue.length>1?'s':''}</span>
+              <span style={{color:'var(--muted)',fontSize:12}}> — check Assignments tab</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Overdue details */}
+      {overdue.length > 0 && (
+        <div className="card" style={{borderColor:'var(--red)44'}}>
+          <div className="section-title" style={{color:'var(--red)'}}>⚠ Overdue</div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Assignment</th><th>Course</th><th>Type</th><th>Due</th><th>Priority</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                {overdue.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).map(a => {
+                  const c = courseMap[a.courseId];
+                  return (
+                    <tr key={a.id}>
+                      <td style={{fontWeight:500}}>{a.title}</td>
+                      <td>{c ? <span><span className={`course-dot ${c.color}bg`} style={{display:'inline-block',marginRight:6,width:8,height:8,borderRadius:'50%'}} />{c.name}</span> : '—'}</td>
+                      <td><span className="badge badge-gray">{a.type}</span></td>
+                      <td style={{color:'var(--red)'}}>{fmtDate(a.dueDate)}</td>
+                      <td>{priorityBadge(a.priority)}</td>
+                      <td>{statusBadge(a.status)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Course progress */}
+      {courses.length > 0 && (
+        <div className="card mt-4">
+          <div className="section-title">Course Progress</div>
+          <div className="grid-3" style={{marginTop:8}}>
+            {courses.map(c => {
+              const ca = assignments.filter(a => a.courseId === c.id);
+              const cdone = ca.filter(a => a.status==='Done'||a.status==='Submitted').length;
+              const pct = ca.length ? Math.round((cdone/ca.length)*100) : 0;
+              return (
+                <div key={c.id} style={{padding:'12px 0',borderBottom:'1px solid var(--border)44'}}>
+                  <div className="flex items-center justify-between" style={{marginBottom:7}}>
+                    <div className="flex items-center gap-3" style={{gap:8}}>
+                      <span className={`course-dot ${c.color}bg`} style={{width:10,height:10,borderRadius:'50%',display:'inline-block'}} />
+                      <span style={{fontSize:13,fontWeight:600}}>{c.name}</span>
+                    </div>
+                    <span style={{fontSize:12,color:'var(--muted)'}}>{cdone}/{ca.length}</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{width:`${pct}%`,background:COLOR_HEX[c.color]}} />
+                  </div>
+                  <div style={{fontSize:11,color:'var(--muted)',marginTop:4}}>{pct}% complete</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Assignments Page ───────────────────────────────────────────────────────
+
+function AssignmentsPage({ assignments, courses, onAdd, onEdit, onDelete, onStatusChange }) {
+  const [search, setSearch] = useState('');
+  const [filterCourse, setFilterCourse] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterPriority, setFilterPriority] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [sort, setSort] = useState('dueDate');
+  const [modal, setModal] = useState(null); // null | 'add' | 'edit' | 'detail'
+  const [selected, setSelected] = useState(null);
+
+  const courseMap = Object.fromEntries(courses.map(c => [c.id, c]));
+
+  const filtered = useMemo(() => {
+    let list = [...assignments];
+    if (search) list = list.filter(a => a.title.toLowerCase().includes(search.toLowerCase()) || (a.notes||'').toLowerCase().includes(search.toLowerCase()));
+    if (filterCourse) list = list.filter(a => a.courseId === filterCourse);
+    if (filterStatus) list = list.filter(a => a.status === filterStatus);
+    if (filterPriority) list = list.filter(a => a.priority === filterPriority);
+    if (filterType) list = list.filter(a => a.type === filterType);
+    list.sort((a,b) => {
+      if (sort === 'dueDate') return (a.dueDate||'9999').localeCompare(b.dueDate||'9999');
+      if (sort === 'priority') return ['High','Medium','Low'].indexOf(a.priority) - ['High','Medium','Low'].indexOf(b.priority);
+      if (sort === 'title') return a.title.localeCompare(b.title);
+      return 0;
+    });
+    return list;
+  }, [assignments, search, filterCourse, filterStatus, filterPriority, filterType, sort]);
+
+  const openDetail = a => { setSelected(a); setModal('detail'); };
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Assignments</div>
+          <div className="page-sub">{assignments.length} total · {assignments.filter(a=>a.status==='Not Started').length} not started</div>
+        </div>
+        <button className="btn btn-primary" onClick={() => { setSelected(null); setModal('add'); }}>+ Add Assignment</button>
+      </div>
+
+      <div className="filter-bar">
+        <input className="form-input search-input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search assignments..." />
+        <select className="form-select" value={filterCourse} onChange={e=>setFilterCourse(e.target.value)} style={{width:160}}>
+          <option value="">All Courses</option>
+          {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select className="form-select" value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} style={{width:140}}>
+          <option value="">All Statuses</option>
+          {['Not Started','In Progress','Done','Submitted'].map(s=><option key={s}>{s}</option>)}
+        </select>
+        <select className="form-select" value={filterPriority} onChange={e=>setFilterPriority(e.target.value)} style={{width:120}}>
+          <option value="">All Priorities</option>
+          {['High','Medium','Low'].map(p=><option key={p}>{p}</option>)}
+        </select>
+        <select className="form-select" value={sort} onChange={e=>setSort(e.target.value)} style={{width:130}}>
+          <option value="dueDate">Sort: Due Date</option>
+          <option value="priority">Sort: Priority</option>
+          <option value="title">Sort: Title</option>
+        </select>
+      </div>
+
+      <div className="card" style={{padding:0}}>
+        {filtered.length === 0
+          ? <div className="empty"><div className="empty-icon">📋</div><div className="empty-title">No assignments found</div><p>Add your first assignment or adjust filters.</p></div>
+          : <div className="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Status</th><th>Assignment</th><th>Course</th><th>Type</th>
+                  <th>Due Date</th><th>Priority</th><th>Group</th><th></th>
+                </tr></thead>
+                <tbody>
+                  {filtered.map(a => {
+                    const c = courseMap[a.courseId];
+                    const members = a.groupMembers ? a.groupMembers.split(',').map(m=>m.trim()).filter(Boolean) : [];
+                    return (
+                      <tr key={a.id}>
+                        <td>
+                          <select
+                            className="form-select"
+                            style={{padding:'3px 6px',fontSize:12,width:120}}
+                            value={a.status}
+                            onChange={e => onStatusChange(a.id, e.target.value)}
+                          >
+                            {['Not Started','In Progress','Done','Submitted'].map(s=><option key={s}>{s}</option>)}
+                          </select>
+                        </td>
+                        <td>
+                          <div style={{fontWeight:500,cursor:'pointer',color:'var(--accent)'}} onClick={()=>openDetail(a)}>{a.title}</div>
+                          {a.weight && <div style={{fontSize:11,color:'var(--muted)'}}>{a.weight}% of grade</div>}
+                        </td>
+                        <td>
+                          {c
+                            ? <span className="flex items-center" style={{gap:7}}>
+                                <span className={`course-dot ${c.color}bg`} style={{display:'inline-block',width:8,height:8,borderRadius:'50%'}} />
+                                {c.name}
+                              </span>
+                            : <span style={{color:'var(--muted)'}}>—</span>}
+                        </td>
+                        <td><span className="badge badge-gray">{a.type}</span></td>
+                        <td>
+                          <div style={{fontSize:12}}>{fmtDate(a.dueDate)}</div>
+                          <div style={{marginTop:3}}>{urgencyBadge(a.dueDate, a.status)}</div>
+                        </td>
+                        <td>{priorityBadge(a.priority)}</td>
+                        <td>
+                          {members.length > 0
+                            ? <div className="tags">{members.slice(0,3).map(m=><span className="badge badge-blue" key={m}>{m}</span>)}{members.length>3&&<span className="badge badge-gray">+{members.length-3}</span>}</div>
+                            : <span style={{color:'var(--muted)',fontSize:12}}>Solo</span>}
+                        </td>
+                        <td>
+                          <div className="flex" style={{gap:4}}>
+                            <button className="btn btn-ghost btn-sm btn-icon" onClick={()=>{setSelected(a);setModal('edit');}}>✏️</button>
+                            <button className="btn btn-danger btn-sm btn-icon" onClick={()=>onDelete(a.id)}>🗑</button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+        }
+      </div>
+
+      {modal === 'add' && (
+        <Modal title="New Assignment" onClose={()=>setModal(null)}>
+          <AssignmentForm courses={courses} onSave={a=>{onAdd(a);setModal(null);}} onClose={()=>setModal(null)} />
+        </Modal>
+      )}
+      {modal === 'edit' && selected && (
+        <Modal title="Edit Assignment" onClose={()=>setModal(null)}>
+          <AssignmentForm initial={selected} courses={courses} onSave={a=>{onEdit(a);setModal(null);}} onClose={()=>setModal(null)} />
+        </Modal>
+      )}
+      {modal === 'detail' && selected && (
+        <AssignmentDetail
+          assignment={selected}
+          course={courseMap[selected.courseId]}
+          onEdit={()=>setModal('edit')}
+          onClose={()=>setModal(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function AssignmentDetail({ assignment: a, course, onEdit, onClose }) {
+  const members = a.groupMembers ? a.groupMembers.split(',').map(m=>m.trim()).filter(Boolean) : [];
+  return (
+    <Modal title={a.title} onClose={onClose}>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:18}}>
+        {statusBadge(a.status)} {priorityBadge(a.priority)}
+        <span className="badge badge-gray">{a.type}</span>
+        {urgencyBadge(a.dueDate, a.status)}
+      </div>
+      <div className="grid-2" style={{gap:14,marginBottom:14}}>
+        <div>
+          <div className="form-label">Course</div>
+          <div style={{marginTop:4}}>
+            {course
+              ? <span className="flex items-center" style={{gap:7}}>
+                  <span className={`course-dot ${course.color}bg`} style={{display:'inline-block',width:10,height:10,borderRadius:'50%'}} />
+                  <span style={{fontWeight:500}}>{course.name}</span>
+                </span>
+              : '—'}
+          </div>
+        </div>
+        <div>
+          <div className="form-label">Due Date</div>
+          <div style={{marginTop:4,fontWeight:500}}>{fmtDate(a.dueDate)}</div>
+        </div>
+        {a.weight && <div>
+          <div className="form-label">Grade Weight</div>
+          <div style={{marginTop:4,fontWeight:500}}>{a.weight}%</div>
+        </div>}
+        {a.submissionLink && <div>
+          <div className="form-label">Submission</div>
+          <div style={{marginTop:4,fontSize:12,wordBreak:'break-all'}}>{a.submissionLink}</div>
+        </div>}
+      </div>
+      {members.length > 0 && (
+        <div style={{marginBottom:14}}>
+          <div className="form-label" style={{marginBottom:6}}>Group Members</div>
+          <div className="tags">{members.map(m=><span className="badge badge-blue" key={m}>{m}</span>)}</div>
+        </div>
+      )}
+      {a.notes && (
+        <div style={{marginBottom:14}}>
+          <div className="form-label" style={{marginBottom:6}}>Notes</div>
+          <div style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:7,padding:'10px 12px',fontSize:13,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{a.notes}</div>
+        </div>
+      )}
+      <div className="form-actions">
+        <button className="btn btn-ghost" onClick={onClose}>Close</button>
+        <button className="btn btn-primary" onClick={onEdit}>Edit</button>
+      </div>
+    </Modal>
+  );
+}
+
+// ── Courses Page ───────────────────────────────────────────────────────────
+
+function CoursesPage({ courses, assignments, onAdd, onEdit, onDelete }) {
+  const [modal, setModal] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Courses</div>
+          <div className="page-sub">{courses.length} course{courses.length!==1?'s':''} this semester</div>
+        </div>
+        <button className="btn btn-primary" onClick={()=>{setSelected(null);setModal('add');}}>+ Add Course</button>
+      </div>
+
+      {courses.length === 0
+        ? <div className="card"><div className="empty"><div className="empty-icon">📚</div><div className="empty-title">No courses yet</div><p>Add your MBA courses to get started.</p></div></div>
+        : <div className="grid-3">
+            {courses.map(c => {
+              const ca = assignments.filter(a => a.courseId === c.id);
+              const cdone = ca.filter(a => a.status==='Done'||a.status==='Submitted').length;
+              const pct = ca.length ? Math.round((cdone/ca.length)*100) : 0;
+              const overdue = ca.filter(a => a.dueDate && daysUntil(a.dueDate) < 0 && a.status!=='Done' && a.status!=='Submitted');
+              return (
+                <div className="card" key={c.id} style={{borderTop:`3px solid ${COLOR_HEX[c.color]}`}}>
+                  <div className="flex items-center justify-between" style={{marginBottom:10}}>
+                    <div>
+                      <div style={{fontWeight:700,fontSize:15}}>{c.name}</div>
+                      {c.code && <div style={{fontSize:11,color:'var(--muted)',marginTop:1}}>{c.code}</div>}
+                    </div>
+                    <div className="flex" style={{gap:4}}>
+                      <button className="btn btn-ghost btn-sm btn-icon" onClick={()=>{setSelected(c);setModal('edit');}}>✏️</button>
+                      <button className="btn btn-danger btn-sm btn-icon" onClick={()=>onDelete(c.id)}>🗑</button>
+                    </div>
+                  </div>
+                  {c.professor && <div style={{fontSize:12,color:'var(--muted)',marginBottom:8}}>👤 {c.professor}</div>}
+                  {c.credits && <div style={{fontSize:12,color:'var(--muted)',marginBottom:8}}>📊 {c.credits} credits</div>}
+                  <div style={{marginBottom:8}}>
+                    <div className="flex items-center justify-between" style={{marginBottom:5}}>
+                      <span style={{fontSize:11,color:'var(--muted)'}}>Progress</span>
+                      <span style={{fontSize:11,color:'var(--muted)'}}>{cdone}/{ca.length} assignments</span>
+                    </div>
+                    <div className="progress-bar">
+                      <div className="progress-fill" style={{width:`${pct}%`,background:COLOR_HEX[c.color]}} />
+                    </div>
+                  </div>
+                  <div className="flex" style={{gap:8,flexWrap:'wrap'}}>
+                    <span className="badge badge-blue">{ca.length} assignments</span>
+                    {overdue.length > 0 && <span className="badge badge-red">{overdue.length} overdue</span>}
+                    <span className="badge badge-green">{pct}% done</span>
+                  </div>
+                  {c.notes && <div style={{marginTop:10,fontSize:12,color:'var(--muted)',borderTop:'1px solid var(--border)',paddingTop:8}}>{c.notes}</div>}
+                </div>
+              );
+            })}
+          </div>
+      }
+
+      {modal === 'add' && (
+        <Modal title="Add Course" onClose={()=>setModal(null)}>
+          <CourseForm onSave={c=>{onAdd(c);setModal(null);}} onClose={()=>setModal(null)} />
+        </Modal>
+      )}
+      {modal === 'edit' && selected && (
+        <Modal title="Edit Course" onClose={()=>setModal(null)}>
+          <CourseForm initial={selected} onSave={c=>{onEdit(c);setModal(null);}} onClose={()=>setModal(null)} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Completed Page ─────────────────────────────────────────────────────────
+
+function CompletedPage({ assignments, courses }) {
+  const courseMap = Object.fromEntries(courses.map(c => [c.id, c]));
+  const done = assignments
+    .filter(a => a.status === 'Done' || a.status === 'Submitted')
+    .sort((a,b) => (b.dueDate||'').localeCompare(a.dueDate||''));
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Completed</div>
+          <div className="page-sub">{done.length} completed assignment{done.length!==1?'s':''}</div>
+        </div>
+      </div>
+      <div className="card" style={{padding:0}}>
+        {done.length === 0
+          ? <div className="empty"><div className="empty-icon">✅</div><div className="empty-title">Nothing completed yet</div><p>Mark assignments as Done or Submitted to see them here.</p></div>
+          : <div className="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Assignment</th><th>Course</th><th>Type</th><th>Due Date</th><th>Priority</th><th>Status</th><th>Group</th>
+                </tr></thead>
+                <tbody>
+                  {done.map(a => {
+                    const c = courseMap[a.courseId];
+                    const members = a.groupMembers ? a.groupMembers.split(',').map(m=>m.trim()).filter(Boolean) : [];
+                    return (
+                      <tr key={a.id} style={{opacity:0.8}}>
+                        <td style={{fontWeight:500}}>{a.title}{a.weight && <span style={{fontSize:11,color:'var(--muted)',marginLeft:6}}>{a.weight}%</span>}</td>
+                        <td>{c ? <span className="flex items-center" style={{gap:7}}><span className={`course-dot ${c.color}bg`} style={{display:'inline-block',width:8,height:8,borderRadius:'50%'}} />{c.name}</span> : '—'}</td>
+                        <td><span className="badge badge-gray">{a.type}</span></td>
+                        <td style={{fontSize:12}}>{fmtDate(a.dueDate)}</td>
+                        <td>{priorityBadge(a.priority)}</td>
+                        <td>{statusBadge(a.status)}</td>
+                        <td>
+                          {members.length > 0
+                            ? <div className="tags">{members.map(m=><span className="badge badge-blue" key={m}>{m}</span>)}</div>
+                            : <span style={{color:'var(--muted)',fontSize:12}}>Solo</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+        }
+      </div>
+    </div>
+  );
+}
+
+// ── App Root ───────────────────────────────────────────────────────────────
+
+const NAV = [
+  { id:'dashboard', label:'Dashboard', icon:'📊' },
+  { id:'assignments', label:'Assignments', icon:'📋' },
+  { id:'courses', label:'Courses', icon:'📚' },
+  { id:'completed', label:'Completed', icon:'✅' },
+];
+
+function App() {
+  const [page, setPage] = useState('dashboard');
+  const [courses, setCourses] = useLocalStorage('mba_courses', []);
+  const [assignments, setAssignments] = useLocalStorage('mba_assignments', []);
+  const [toast, setToast] = useState(null);
+
+  const notify = msg => { setToast(msg); };
+
+  const addCourse = c => { setCourses(cs => [...cs, c]); notify('Course added'); };
+  const editCourse = c => { setCourses(cs => cs.map(x => x.id===c.id ? c : x)); notify('Course updated'); };
+  const deleteCourse = id => {
+    if (!confirm('Delete this course? Assignments will lose their course link.')) return;
+    setCourses(cs => cs.filter(c => c.id !== id));
+    notify('Course deleted');
+  };
+
+  const addAssignment = a => { setAssignments(as => [...as, a]); notify('Assignment added'); };
+  const editAssignment = a => { setAssignments(as => as.map(x => x.id===a.id ? a : x)); notify('Assignment updated'); };
+  const deleteAssignment = id => {
+    if (!confirm('Delete this assignment?')) return;
+    setAssignments(as => as.filter(a => a.id !== id));
+    notify('Assignment deleted');
+  };
+  const changeStatus = (id, status) => {
+    setAssignments(as => as.map(a => a.id===id ? {...a,status} : a));
+  };
+
+  const overdue = assignments.filter(a => a.dueDate && daysUntil(a.dueDate) < 0 && a.status!=='Done' && a.status!=='Submitted').length;
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <h1>MBA Tracker</h1>
+          <p>Assignment Manager</p>
+        </div>
+        <nav className="sidebar-nav">
+          {NAV.map(n => (
+            <button
+              key={n.id}
+              className={`nav-item ${page===n.id?'active':''}`}
+              onClick={() => setPage(n.id)}
+            >
+              <span className="nav-icon">{n.icon}</span>
+              <span>{n.label}</span>
+              {n.id === 'assignments' && overdue > 0 && (
+                <span style={{marginLeft:'auto',background:'var(--red)',color:'#fff',borderRadius:'50%',width:18,height:18,display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700}}>{overdue}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <div style={{padding:'12px 14px',borderTop:'1px solid var(--border)',fontSize:11,color:'var(--muted)'}}>
+          <div>{assignments.length} assignments</div>
+          <div style={{marginTop:2}}>{courses.length} courses</div>
+        </div>
+      </aside>
+
+      <main className="main">
+        {page === 'dashboard' && <Dashboard assignments={assignments} courses={courses} />}
+        {page === 'assignments' && (
+          <AssignmentsPage
+            assignments={assignments} courses={courses}
+            onAdd={addAssignment} onEdit={editAssignment}
+            onDelete={deleteAssignment} onStatusChange={changeStatus}
+          />
+        )}
+        {page === 'courses' && (
+          <CoursesPage
+            courses={courses} assignments={assignments}
+            onAdd={addCourse} onEdit={editCourse} onDelete={deleteCourse}
+          />
+        )}
+        {page === 'completed' && <CompletedPage assignments={assignments} courses={courses} />}
+      </main>
+
+      {toast && <Toast msg={toast} onDone={() => setToast(null)} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
